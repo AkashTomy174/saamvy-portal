@@ -1,0 +1,76 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { MotionConfig } from 'framer-motion'
+import { useLang } from './i18n/lang.jsx'
+import { Header, Hero, Band } from './components/Top.jsx'
+import { About, Services, Products, Process, Reasons, Serve, Partner, Faq } from './components/Sections.jsx'
+import { Contact, Footer, Floaters } from './components/Bottom.jsx'
+import { api } from './data/api.js'
+import { AuthCtx, ToastHost, go, useHash } from './portal/ui.jsx'
+import { BecomePartner, Login } from './portal/Public.jsx'
+
+const Admin = lazy(() => import('./portal/Admin.jsx'))
+const PartnerPortal = lazy(() => import('./portal/Partner.jsx'))
+
+// Views are plain #names so a link or the address bar can open one.
+const isAdmin = (h) => h === 'admin' || /^admin-[a-z0-9-]+$/.test(h)
+const PORTAL = ['login', 'become-partner', 'partner']
+
+function Site() {
+  const { t } = useLang()
+  return (
+    <>
+      <a className="skip" href="#main">{t.skip}</a>
+      <Header />
+      <main id="main">
+        <Hero />
+        <Band />
+        <About />
+        <Services />
+        <Products />
+        <Process />
+        <Reasons />
+        <Serve />
+        <Partner />
+        <Faq />
+        <Contact />
+      </main>
+      <Footer />
+      <Floaters />
+    </>
+  )
+}
+
+export default function App() {
+  const hash = useHash()
+  const [user, setUser] = useState(undefined) // undefined while checking
+  useEffect(() => { api.currentUser().then(setUser, () => setUser(null)) }, [])
+
+  const inPortal = PORTAL.includes(hash) || isAdmin(hash)
+  useEffect(() => { if (inPortal) window.scrollTo(0, 0) }, [hash, inPortal])
+
+  // Guards: admin views need the admin, the partner view needs an approved partner.
+  useEffect(() => {
+    if (user === undefined) return
+    if (isAdmin(hash) && user?.role !== 'admin') go('login')
+    else if (hash === 'partner' && user?.role !== 'partner') go('login')
+    else if (hash === 'login' && user) go(user.role === 'admin' ? 'admin' : 'partner')
+  }, [hash, user])
+
+  let view = <Site />
+  if (inPortal) {
+    if (user === undefined) view = <div className="boot" aria-busy="true" />
+    else if (hash === 'become-partner') view = <BecomePartner />
+    else if (isAdmin(hash) && user?.role === 'admin') view = <Admin route={hash} />
+    else if (hash === 'partner' && user?.role === 'partner') view = <PartnerPortal />
+    else view = <Login />
+  }
+  return (
+    <MotionConfig reducedMotion="user">
+    <AuthCtx.Provider value={{ user, setUser }}>
+      <ToastHost>
+        <Suspense fallback={<div className="boot" aria-busy="true" />}>{view}</Suspense>
+      </ToastHost>
+    </AuthCtx.Provider>
+    </MotionConfig>
+  )
+}
