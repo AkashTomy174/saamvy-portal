@@ -3,6 +3,7 @@ import { api } from '../data/api.js'
 import { productImage } from '../portal/productImage.js'
 import { useLang } from '../i18n/lang.jsx'
 import { SectionHead, Ornament, Diamond } from './bits.jsx'
+import { CraftNet, CraftWord } from './Deco.jsx'
 import aboutImg from '../assets/about-tuna.jpg'
 import svcExport from '../assets/svc-export.jpg'
 import svcWholesale from '../assets/svc-wholesale.jpg'
@@ -22,6 +23,7 @@ export function About() {
           <img src={aboutImg} alt={t.about.imgAlt} width="1024" height="768" loading="lazy" />
         </figure>
         <div className="about__copy">
+          <CraftWord word="കടൽ" className="about__word" />
           <h2 className="shead__title">{t.about.title}</h2>
           <Ornament />
           <p>{t.about.p1}</p>
@@ -164,6 +166,7 @@ export function Partner() {
   return (
     <section className="partner">
       <div className="partner__rings" aria-hidden="true" />
+      <CraftNet className="partner__net" />
       <div className="wrap partner__in">
         <div>
           <h2 className="partner__title">{t.partner.title}</h2>

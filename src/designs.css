@@ -1,0 +1,198 @@
+/* =====================================================================
+   Five alternate designs for the public site (preview only).
+   Set on <html data-design="...">. Every design reads the palette tokens
+   (--navy-*, --gold*, --ink*, --light-*), so any design works with any palette.
+   The portals keep their own layout; only their colours follow the palette.
+   ===================================================================== */
+
+/* Pieces that belong to one design are hidden everywhere else. */
+.deco { display: none; }
+html[data-design='craft'] .deco--craft { display: block; }
+html[data-design='cold'] .deco--cold { display: block; }
+
+/* ---------- Light reading sections (editorial, Swiss, craft) ----------
+   About, products, process and who-we-serve turn light; contact and footer stay dark. */
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) #main :is(.sec--navy, .sec--deep, .sec--teal) {
+  background: var(--light-1); color: var(--ink);
+  --on-dark: var(--ink); --on-dark-2: var(--ink-2); --hi: var(--ink); --line-dark: var(--line-light);
+}
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) #main :is(.sec--navy, .sec--deep, .sec--teal) :is(.step__num) {
+  color: var(--ink); border-color: var(--ink); background: transparent;
+}
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) .step__line { background: var(--line-light); }
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) .prod {
+  background: transparent; border: 0; box-shadow: none;
+}
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) .prod img { -webkit-mask-image: none; mask-image: none; }
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) .who { background: transparent; }
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) .sec--white { background: var(--light-2); }
+html:is([data-design='editorial'], [data-design='swiss'], [data-design='craft']) #main .textlink:hover { color: var(--teal); }
+
+/* =====================================================================
+   1. Editorial magazine: large serif headlines, wide margins, photos
+      at full size, no boxes or shadows.
+   ===================================================================== */
+html[data-design='editorial'] .sec { padding-block: clamp(88px, 12vw, 160px); }
+html[data-design='editorial'] .shead__title { font-size: clamp(40px, 6vw, 80px); line-height: 1.02; letter-spacing: -.01em; font-weight: 400; }
+html[data-design='editorial'] .ornament { display: none; }
+html[data-design='editorial'] .shead__intro { font-size: 18px; margin-top: 24px; }
+html[data-design='editorial'] .hero__frame::before { display: none; }
+html[data-design='editorial'] .hero__frame { align-items: flex-end; margin-bottom: 0; padding-bottom: clamp(48px, 8vw, 96px); }
+html[data-design='editorial'] .hero__title { font-size: clamp(48px, 8vw, 112px); line-height: .98; letter-spacing: -.015em; }
+html[data-design='editorial'] .about__copy p { font-size: 18px; line-height: 1.7; }
+html[data-design='editorial'] .svc, html[data-design='editorial'] .qa { background: transparent; box-shadow: none; }
+html[data-design='editorial'] .svc__title { font-size: clamp(30px, 3.4vw, 44px); }
+html[data-design='editorial'] .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 64px; }
+html[data-design='editorial'] .reason { border-top-color: var(--ink); }
+html[data-design='editorial'] .reason__title { font-size: 32px; }
+html[data-design='editorial'] .who { border: 0; border-top: 1px solid var(--line-light); padding: 24px 0 0; }
+html[data-design='editorial'] .qa { border-width: 0 0 1px; }
+html[data-design='editorial'] .contact__box { border: 0; padding-inline: 0; }
+@media (min-width: 821px) {
+  html[data-design='editorial'] .svcs { grid-template-columns: minmax(0, 1fr); gap: 96px; max-width: none; }
+  html[data-design='editorial'] .svc { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; align-items: center; }
+  html[data-design='editorial'] .svc:nth-child(even) .svc__img { order: 2; }
+  html[data-design='editorial'] .svc__body { padding: 0; }
+  html[data-design='editorial'] .prods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 48px; }
+  html[data-design='editorial'] .about__grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+}
+
+/* =====================================================================
+   2. Swiss trade sheet: one sans family, strict grid with full rules,
+      products as a spec list, square corners.
+   ===================================================================== */
+html[data-design='swiss'] {
+  --serif: 'Jost', 'Noto Sans Malayalam', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+html[data-design='swiss'] :is(h1, h2, h3) { font-weight: 500; letter-spacing: -.02em; }
+html[data-design='swiss'] .shead__title { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.04; }
+html[data-design='swiss'] .hero__title { font-size: clamp(40px, 6.4vw, 84px); line-height: 1; letter-spacing: -.03em; font-weight: 500; }
+html[data-design='swiss'] .ornament { display: none; }
+html[data-design='swiss'] .shead { padding-top: 16px; border-top: 2px solid currentColor; }
+html[data-design='swiss'] .hero__frame::before { border-color: rgba(255, 255, 255, .6); }
+html[data-design='swiss'] #main :is(.btn, .pill, .qa, .svc, .who, .contact__box) { border-radius: 0; box-shadow: none; }
+html[data-design='swiss'] .svcs, html[data-design='swiss'] .serve, html[data-design='swiss'] .reasons { gap: 0; }
+html[data-design='swiss'] .svc { border: 1px solid var(--ink); margin: 0 -1px -1px 0; background: var(--light-1); }
+html[data-design='swiss'] .svc__img { aspect-ratio: 16 / 9; }
+html[data-design='swiss'] .svc__rule, html[data-design='swiss'] .prod__rule, html[data-design='swiss'] .who__rule { display: none; }
+html[data-design='swiss'] .reason, html[data-design='swiss'] .who { border: 1px solid var(--ink); margin: 0 -1px -1px 0; padding: 24px; }
+html[data-design='swiss'] .who .diamond { display: none; }
+html[data-design='swiss'] .who__title { margin-top: 0; }
+html[data-design='swiss'] .steps { gap: 0; }
+html[data-design='swiss'] .step { border: 1px solid var(--ink); margin: 0 -1px -1px 0; padding: 24px; }
+html[data-design='swiss'] .step__line { display: none; }
+html[data-design='swiss'] .step__num { width: auto; height: auto; border: 0; border-radius: 0; font: 500 48px/1 var(--sans); font-variant-numeric: tabular-nums; }
+html[data-design='swiss'] .step__title { margin-top: 16px; font-size: 22px; }
+html[data-design='swiss'] .prods { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 2px solid var(--ink); }
+html[data-design='swiss'] .prod { border-bottom: 1px solid var(--ink); padding-block: 16px; }
+html[data-design='swiss'] .prod__title { font-size: 24px; }
+html[data-design='swiss'] .qa { border: 1px solid var(--ink); margin-bottom: -1px; }
+@media (min-width: 821px) {
+  html[data-design='swiss'] .prod { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; align-items: center; }
+  html[data-design='swiss'] .prod__body { padding: 0; }
+}
+
+/* =====================================================================
+   3. Kerala craft: paper texture, hand-drawn boat and net line art,
+      Malayalam lettering as decoration, softly uneven card edges.
+   ===================================================================== */
+html[data-design='craft'] #main :is(.sec--mist, .sec--white, .sec--navy, .sec--deep, .sec--teal) {
+  background-color: var(--mist);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-design='craft'] .ornament { color: var(--teal); }
+html[data-design='craft'] #main :is(.svc, .qa, .who, .reason) {
+  background: var(--light-1); border: 1.5px solid var(--ink); box-shadow: none;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+html[data-design='craft'] .svc { overflow: hidden; }
+html[data-design='craft'] .reason { padding: 24px; }
+html[data-design='craft'] .reasons { gap: 24px; }
+html[data-design='craft'] #main .btn { border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px; }
+html[data-design='craft'] .hero__frame::before { border-style: dashed; }
+html[data-design='craft'] .hero__boat { position: absolute; right: clamp(16px, 6vw, 96px); bottom: clamp(24px, 6vw, 72px); width: clamp(180px, 26vw, 360px); color: rgba(255, 255, 255, .8); z-index: 0; pointer-events: none; }
+html[data-design='craft'] .about__copy { position: relative; }
+html[data-design='craft'] .about__word { position: absolute; right: 0; top: -.4em; font: 500 clamp(80px, 12vw, 160px)/1 'Noto Serif Malayalam', serif; color: var(--teal); opacity: .14; pointer-events: none; }
+html[data-design='craft'] .partner__net { position: absolute; right: clamp(16px, 5vw, 80px); bottom: 0; width: clamp(160px, 20vw, 260px); color: var(--on-accent); opacity: .5; pointer-events: none; }
+html[data-design='craft'] .partner__rings { display: none; }
+@media (max-width: 960px) {
+  html[data-design='craft'] .hero__boat { opacity: .35; }
+}
+@media (max-width: 640px) {
+  html[data-design='craft'] .partner__net { display: none; }
+}
+
+/* =====================================================================
+   4. Live cold chain: dark throughout, a faint measuring grid,
+      a shipment tracker in the hero, status dots on cards.
+   ===================================================================== */
+html[data-design='cold'] {
+  --serif: 'Jost', 'Noto Sans Malayalam', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+html[data-design='cold'] :is(h1, h2, h3) { font-weight: 500; letter-spacing: -.01em; }
+html[data-design='cold'] #main :is(.sec--mist, .sec--white) {
+  background-color: var(--navy-900); color: var(--on-dark);
+  --ink: var(--on-dark); --ink-2: var(--on-dark-2); --hi: #fff; --card: rgba(255, 255, 255, .04); --line-light: rgba(255, 255, 255, .14);
+}
+html[data-design='cold'] #main .sec {
+  background-image: linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+html[data-design='cold'] #main :is(.sec--navy, .sec--deep, .sec--teal) { background-color: var(--navy-800); }
+html[data-design='cold'] .ornament { display: none; }
+html[data-design='cold'] #main :is(.svc, .qa, .who) { border: 1px solid var(--line-light); border-radius: 4px; box-shadow: none; }
+html[data-design='cold'] .svc__title::before, html[data-design='cold'] .who__title::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 12px; border-radius: 50%; background: var(--gold); vertical-align: middle;
+}
+html[data-design='cold'] .who .diamond { display: none; }
+html[data-design='cold'] .reason { border-top-color: var(--line-light); }
+html[data-design='cold'] .step__num { border-radius: 4px; font: 500 20px/1 var(--sans); font-variant-numeric: tabular-nums; }
+html[data-design='cold'] .hero__frame { gap: 48px; }
+html[data-design='cold'] .tracker { flex: none; width: 280px; margin-left: auto; padding: 24px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 4px; background: rgba(var(--dk-rgb), .72); }
+html[data-design='cold'] .tracker__head { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--on-dark-2); margin-bottom: 16px; }
+html[data-design='cold'] .tracker__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+html[data-design='cold'] .tracker__step { position: relative; display: flex; align-items: center; gap: 16px; min-height: 44px; font-size: 16px; color: #fff; }
+html[data-design='cold'] .tracker__step:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 30px; height: 28px; width: 2px; background: rgba(var(--ac-rgb), .5); }
+html[data-design='cold'] .tracker__dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--gold); background: var(--gold); flex: none; }
+@media (max-width: 960px) {
+  html[data-design='cold'] .hero__frame { flex-direction: column; align-items: flex-start; }
+  html[data-design='cold'] .tracker { margin-left: 0; width: 100%; max-width: 360px; }
+}
+
+/* =====================================================================
+   5. Brutalist bold: very large uppercase type, flat colour blocks,
+      thick borders, square corners, no shadows.
+   ===================================================================== */
+html[data-design='brutal'] {
+  --serif: 'Jost', 'Noto Sans Malayalam', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+html[data-design='brutal'] :is(.header, #main, .footer) :is(*, *::before, *::after) { border-radius: 0 !important; box-shadow: none !important; }
+html[data-design='brutal'] :is(h1, h2, h3) { font-weight: 500; letter-spacing: -.02em; }
+html[data-design='brutal'] .shead__title { font-size: clamp(40px, 7vw, 96px); line-height: .95; text-transform: uppercase; }
+html[data-design='brutal'] .hero__title { font-size: clamp(48px, 9.5vw, 136px); line-height: .92; text-transform: uppercase; letter-spacing: -.03em; font-weight: 500; }
+html[data-design='brutal'][data-lang='ml'] .hero__title, html[data-design='brutal'][data-lang='hi'] .hero__title { font-size: clamp(32px, 5.4vw, 72px); line-height: 1.2; text-transform: none; }
+html[data-design='brutal'][data-lang='ml'] .shead__title, html[data-design='brutal'][data-lang='hi'] .shead__title { font-size: clamp(30px, 4.6vw, 56px); line-height: 1.25; text-transform: none; }
+html[data-design='brutal'] .ornament { display: none; }
+html[data-design='brutal'] #main :is(.sec--navy, .sec--deep, .sec--teal) { background: var(--navy-800); }
+html[data-design='brutal'] #main .sec--white { background: var(--light-1); }
+html[data-design='brutal'] #main .sec--mist { background: #fff; }
+html[data-design='brutal'] .hero__frame::before { border: 4px solid var(--gold); }
+html[data-design='brutal'] #main :is(.svc, .qa, .reason) { border: 3px solid var(--ink); background: #fff; }
+html[data-design='brutal'] .reason { padding: 24px; }
+html[data-design='brutal'] .reasons { gap: 24px; }
+html[data-design='brutal'] .who { border: 3px solid var(--gold); background: transparent; }
+html[data-design='brutal'] .prod { border: 3px solid var(--gold); }
+html[data-design='brutal'] #main .btn { border-width: 3px; }
+html[data-design='brutal'] .btn--gold { border-color: var(--on-accent); }
+html[data-design='brutal'] .band__row li { font-weight: 500; }
+html[data-design='brutal'] .partner__title { text-transform: uppercase; font-size: clamp(36px, 6vw, 80px); line-height: .95; }
+html[data-design='brutal'][data-lang='ml'] .partner__title, html[data-design='brutal'][data-lang='hi'] .partner__title { text-transform: none; line-height: 1.25; }
+html[data-design='brutal'] .partner__rings { display: none; }
+
+/* ---------- Preview menu (design and palette) ---------- */
+.palette { flex-wrap: wrap; }
+.palette__field { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .palette { flex-direction: column; align-items: stretch; padding: 8px; }
+  .palette__field { justify-content: space-between; }
+}

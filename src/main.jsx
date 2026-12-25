@@ -14,6 +14,7 @@ import '@fontsource/noto-serif-devanagari/devanagari-500.css'
 import '@fontsource/noto-sans-devanagari/devanagari-400.css'
 import '@fontsource/noto-sans-devanagari/devanagari-500.css'
 import './styles.css'
+import './designs.css'
 import { LangProvider } from './i18n/lang.jsx'
 import App from './App.jsx'
 

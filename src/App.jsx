@@ -7,6 +7,10 @@ import { Contact, Footer, Floaters } from './components/Bottom.jsx'
 import { api } from './data/api.js'
 import { AuthCtx, ToastHost, go, useHash } from './portal/ui.jsx'
 import { BecomePartner, Login } from './portal/Public.jsx'
+import { Palette } from './components/Palette.jsx'
+
+// The palette menu shows only in builds made with VITE_SHOW_PALETTES=true (the private preview).
+const SHOW_PALETTES = import.meta.env.VITE_SHOW_PALETTES === 'true'
 
 const Admin = lazy(() => import('./portal/Admin.jsx'))
 const PartnerPortal = lazy(() => import('./portal/Partner.jsx'))
@@ -70,6 +74,7 @@ export default function App() {
       <ToastHost>
         <Suspense fallback={<div className="boot" aria-busy="true" />}>{view}</Suspense>
       </ToastHost>
+      {SHOW_PALETTES && <Palette />}
     </AuthCtx.Provider>
     </MotionConfig>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang } from '../i18n/lang.jsx'
 import { LANGS } from '../i18n/strings.js'
+import { CraftBoat, ColdTracker } from './Deco.jsx'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { Ornament } from './bits.jsx'
 import heroWide from '../assets/hero.webp'
@@ -104,7 +105,9 @@ export function Hero() {
             <a href="#about" className="btn btn--ghost">{t.hero.more}</a>
           </motion.div>
         </div>
+        <ColdTracker />
       </div>
+      <CraftBoat className="hero__boat" />
       <a className="hero__cue" href="#about" aria-label={t.hero.more}><span /></a>
     </section>
   )
