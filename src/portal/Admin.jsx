@@ -20,6 +20,7 @@ import {
 } from './ui.jsx'
 import { productImage } from './productImage.js'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/bits.jsx'
+import { BrandMark } from '../components/Brand.jsx'
 
 const NAV = [
   ['admin', 'Analytics'],
@@ -66,7 +67,7 @@ export default function Admin({ route }) {
     <div className="admin">
       <aside className="side">
         <a href="#top" className="side__logo" aria-label="Open the Saamvy website">
-          <span className="logo__name">SAAMVY</span>
+          <BrandMark size="sm" />
           <span className="side__role">Admin</span>
         </a>
         <nav className="side__nav" aria-label="Admin">

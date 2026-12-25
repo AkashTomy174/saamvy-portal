@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useLang } from '../i18n/lang.jsx'
 import { LangSwitch } from '../components/Top.jsx'
+import { BrandMark } from '../components/Brand.jsx'
 import { api, DEMO } from '../data/api.js'
 import { day, inr, inrShort, kg, num } from '../lib/format.js'
 import { salesPdf } from '../lib/pdf.js'
@@ -45,7 +46,7 @@ export default function Partner() {
   return (
     <div className="pportal">
       <header className="pbar">
-        <a href="#top" className="side__logo" aria-label="Open the Saamvy website"><span className="logo__name">SAAMVY</span><span className="side__role">{t.portal.partnerWord}</span></a>
+        <a href="#top" className="side__logo" aria-label="Open the Saamvy website"><BrandMark size="sm" /><span className="side__role">{t.portal.partnerWord}</span></a>
         <div className="pbar__end">
           <LangSwitch className="langs--dark" />
           <span className="pbar__who">{user.company}</span>

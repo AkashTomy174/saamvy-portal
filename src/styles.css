@@ -98,10 +98,6 @@ button { font: inherit; }
 .header { position: fixed; inset: 0 0 auto; z-index: 50; transition: background-color var(--t-quick) ease, box-shadow var(--t-quick) ease; padding-block: 16px; }
 .header.is-scrolled { background: rgba(var(--dk-rgb), .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 1px 0 rgba(var(--ac-rgb), .18); }
 .header__in { max-width: calc(var(--wrap) + 2 * var(--gut)); margin-inline: auto; padding-inline: var(--gut); display: flex; align-items: center; gap: 24px; }
-.logo { display: grid; text-decoration: none; color: #fff; line-height: 1; flex: none; }
-.logo__name { font: 600 28px/1 var(--serif); letter-spacing: .06em; }
-.logo__sub { margin-top: 4px; font: 500 12px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #fff; }
-.logo__sub--2 { margin-top: 0; }
 .nav { display: flex; gap: clamp(14px, 2vw, 28px); margin-left: auto; }
 .nav a { font: 400 12px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--on-dark); padding: 10px 0; position: relative; }
 .nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform var(--t-quick) var(--ease-out); }
@@ -267,7 +263,6 @@ button { font: inherit; }
 .footer { background: var(--navy-900); color: var(--on-dark-2); padding-top: clamp(56px, 8vw, 84px); }
 .footer__top { display: flex; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
 .footer__brand { max-width: 320px; }
-.footer__brand .logo__sub { color: var(--gold-2); }
 .footer__brand p { margin-top: 18px; font-size: 14px; font-weight: 400; }
 .footer__cols { display: grid; grid-template-columns: repeat(3, auto); gap: clamp(32px, 6vw, 72px); }
 .footer h3 { font: 500 12px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-2); margin-bottom: 16px; }
@@ -439,7 +434,7 @@ button { font: inherit; }
 .side :focus-visible, .pbar :focus-visible { outline-color: var(--accent-on-dark); }
 .admin { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
 .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; background: var(--navy-800); color: #fff; }
-.side__logo { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 0 8px; color: #fff; text-decoration: none; }
+.side__logo { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; color: #fff; text-decoration: none; }
 .side__role { font: 500 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-on-dark); }
 .side__nav { display: grid; gap: 4px; }
 .side__nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 8px 12px; border-radius: 4px; color: #d8e1ee; text-decoration: none; font-size: 16px; }
@@ -737,3 +732,21 @@ html[data-palette='monsoon'] :is(.admin, .pportal) { --accent: #3d6b5e; --accent
 .palette__chips { display: flex; gap: 4px; }
 .palette__chips i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .15); }
 @media (max-width: 640px) { .palette { left: 8px; right: 8px; bottom: 80px; transform: none; } }
+
+/* ---------- Saamvy logo (brand book, logo versions) ----------
+   Brand colours stay fixed in every palette and design, as the brand book asks. */
+.logo { display: inline-flex; text-decoration: none; flex: none; min-height: 44px; align-items: center; }
+.brand { --b-name: #fff; --b-ext: #fdc15f; display: inline-grid; justify-items: center; line-height: 1; }
+.brand__name { font: 900 var(--b-size, 32px)/1 'Playfair Display', Georgia, serif; letter-spacing: .02em; color: var(--b-name); }
+.brand__rule { width: 82%; height: max(2px, calc(var(--b-size, 32px) * .06)); margin: calc(var(--b-size, 32px) * .2) 0 calc(var(--b-size, 32px) * .16); border-radius: 2px; background: linear-gradient(90deg, #ffbf59, #ff7c3f); }
+.brand__ext { font: 600 var(--b-ext-size, 12px)/1 'Montserrat', var(--sans); letter-spacing: var(--b-track, .3em); margin-right: calc(-1 * var(--b-track, .3em)); text-transform: uppercase; color: var(--b-ext); }
+.brand--light { --b-name: #0b3a6e; --b-ext: #c2481b; }
+.brand--white { --b-name: #fff; --b-ext: #fff; }
+.brand--white .brand__rule { background: #fff; }
+.brand--sm { --b-size: 22px; --b-ext-size: 12px; --b-track: .12em; }
+.brand--md { --b-size: 30px; --b-ext-size: 12px; --b-track: .2em; }
+.brand--lg { --b-size: 44px; --b-ext-size: 14px; --b-track: .34em; }
+/* Over the hero photograph the header uses the one-colour logo; on its dark bar, the primary one. */
+.header:not(.is-scrolled) .brand { --b-ext: #fff; }
+.header:not(.is-scrolled) .brand__rule { background: #fff; }
+@media (max-width: 640px) { .brand--md { --b-size: 26px; --b-track: .14em; } .brand--lg { --b-size: 38px; --b-track: .26em; } }

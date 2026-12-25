@@ -156,7 +156,7 @@ export function Footer() {
     <footer className="footer">
       <div className="wrap footer__top">
         <div className="footer__brand">
-          <Logo />
+          <Logo size="lg" />
           <p>{t.footer.tagline}</p>
         </div>
         <div className="footer__cols">

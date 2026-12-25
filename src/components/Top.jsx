@@ -4,18 +4,16 @@ import { LANGS } from '../i18n/strings.js'
 import { CraftBoat, ColdTracker } from './Deco.jsx'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { Ornament } from './bits.jsx'
+import { BrandMark } from './Brand.jsx'
 import heroWide from '../assets/hero.webp'
 import heroPhone from '../assets/hero-phone.webp'
 
 const NAV = ['about', 'services', 'products', 'process', 'faq', 'contact']
 
-export function Logo() {
-  const { t } = useLang()
+export function Logo({ variant = 'primary', size = 'md' }) {
   return (
-    <a href="#top" className="logo" aria-label="Saamvy Marine Export International, back to top">
-      <span className="logo__name">SAAMVY</span>
-      <span className="logo__sub">{t.brandSub}</span>
-      <span className="logo__sub logo__sub--2">{t.brandSub2}</span>
+    <a href="#top" className="logo" aria-label="Saamvy International, back to top">
+      <BrandMark variant={variant} size={size} />
     </a>
   )
 }
