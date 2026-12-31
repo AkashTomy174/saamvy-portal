@@ -1,14 +1,10 @@
 // Enquiry form submission.
 //
-// The client asked for the UI first, so for now this only validates and resolves
-// locally: nothing leaves the browser. When the Django/DRF backend is ready:
-//   1. set VITE_API_URL in .env (e.g. https://api.example.com)
-//   2. set VITE_USE_API=true (the same switch as the portals, see data/api.js)
-// It will POST JSON to `${VITE_API_URL}/api/enquiries/` with the fields
-// { product, quantity, destination, contact, language }.
+// With VITE_USE_API=true (the same switch as the portals, see data/api.js) it POSTs to
+// `${VITE_API_URL}/api/enquiries/`. In the demo nothing leaves the browser.
 
 const USE_API = import.meta.env.VITE_USE_API === 'true'
-const API_URL = import.meta.env.VITE_API_URL || ''
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
 export async function submitEnquiry(data) {
   if (!USE_API) {

@@ -9,7 +9,10 @@ export const useAuth = () => useContext(AuthCtx)
 
 // ---------- hash route ----------
 export function useHash() {
-  const read = () => decodeURIComponent((location.hash || '').slice(1))
+  const read = () => {
+    const raw = (location.hash || '').slice(1)
+    try { return decodeURIComponent(raw) } catch { return raw } // a stray % in the address
+  }
   const [hash, setHash] = useState(read)
   useEffect(() => {
     const on = () => setHash(read())
@@ -40,6 +43,9 @@ export function ToastHost({ children }) {
     </ToastCtx.Provider>
   )
 }
+
+// What to tell the user when a save fails: the server's reason if it gave one.
+export const failText = (e) => (e?.code && e.message && e.message !== e.code ? e.message : 'That did not work, and nothing was changed. Check your connection and try again.')
 
 // ---------- dialog ----------
 // Destructive confirmations only. Cancel (data-autofocus) gets focus first, Escape
@@ -83,9 +89,10 @@ export function Tabs({ tabs, value, onChange, label }) {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
     if (!d && e.key !== 'Home' && e.key !== 'End') return
     e.preventDefault()
+    const list = e.currentTarget // React clears it once this handler returns
     const n = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + d + tabs.length) % tabs.length
     onChange(tabs[n][0])
-    requestAnimationFrame(() => e.currentTarget?.querySelectorAll('[role=tab]')[n]?.focus())
+    requestAnimationFrame(() => list.querySelectorAll('[role=tab]')[n]?.focus())
   }
   return (
     <div className="tabs" role="tablist" aria-label={label} onKeyDown={key}>

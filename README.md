@@ -2,21 +2,28 @@
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173, sample data
+npm run dev        # http://localhost:5173, sample data unless .env says otherwise
 npm test
 npm run build      # static files in dist/ (relative paths, works from any folder)
 ```
 
 ## Sample data or real API
 
-`src/data/api.js` picks one:
+`src/data/api.js` picks one. A build stops unless `VITE_USE_API` is set, so the live site cannot
+go out with demo logins by accident:
 
 - default: `src/data/mock.js`, an in-browser stand-in for the API using `src/data/seed.js`
   (SAMPLE DATA, kept in localStorage). This is what the preview runs.
-- `VITE_USE_API=true` with `VITE_API_URL=…` in `.env`: `src/data/http.js` talks to `../backend`
+- `VITE_USE_API=true` with `VITE_API_URL=…` in `.env`: `src/data/http.js` talks to the API (`swampy-backend`)
   with JWT (access + refresh tokens in localStorage). It converts snake_case to camelCase.
 
 Both expose the same functions, so no screen changes between them.
+
+## Deploy (Vercel)
+
+Import the repo, then set `VITE_USE_API=true` and `VITE_API_URL=https://<the API's address>` before
+the first build. Changing either needs a redeploy. The API must list this site's address in
+`CORS_ALLOWED_ORIGINS` and `SITE_URL`.
 
 ## Where things are
 

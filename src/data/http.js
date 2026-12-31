@@ -4,9 +4,10 @@
 
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 const TOKENS = 'saamvy-tokens'
+export const SIGNED_OUT = 'saamvy-signed-out'
 
 export class ApiError extends Error {
-  constructor(code, message) { super(message || code); this.code = code }
+  constructor(code, message, fields = {}) { super(message || code); this.code = code; this.fields = fields }
 }
 
 const toCamel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())
@@ -33,11 +34,16 @@ async function call(path, { method = 'GET', body, query, form, retry = true } = 
   if (res.status === 401 && retry && t?.refresh) {
     const r = await fetch(`${API}/api/auth/refresh/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh: t.refresh }) })
     if (r.ok) { setTokens({ ...t, access: (await r.json()).access }); return call(path, { method, body, query, form, retry: false }) }
-    setTokens(null)
+    // Only a refusal ends the sign-in; a server error or a dropped connection does not.
+    if (r.status === 401) { setTokens(null); dispatchEvent(new Event(SIGNED_OUT)) }
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(data.code || (res.status === 403 ? 'forbidden' : 'error'), data.detail)
+  if (!res.ok) {
+    // Django answers a bad field as { field: ['why'] }.
+    const why = data.detail || Object.values(data).flat().find((x) => typeof x === 'string')
+    throw new ApiError(data.code || (res.status === 403 ? 'forbidden' : 'error'), data.code ? data.detail : why, data)
+  }
   return mapKeys(data, toCamel)
 }
 
@@ -48,6 +54,8 @@ export async function login({ email, password }) {
   return data.user
 }
 export async function logout() { setTokens(null) }
+export const requestPasswordReset = (email) => call('/api/auth/password-reset/', { method: 'POST', body: { email } })
+export const resetPassword = ({ uid, token, password }) => call('/api/auth/password-reset/confirm/', { method: 'POST', body: { uid, token, password } })
 
 export const requestPartner = (data) => call('/api/partners/request/', { method: 'POST', body: data })
 export const requestStatus = (email) => call('/api/partners/request-status/', { query: { email } })
@@ -71,10 +79,13 @@ export const listPartners = () => call('/api/admin/partners/')
 export const approvePartner = (id) => call(`/api/admin/partners/${id}/approve/`, { method: 'POST' })
 export const rejectPartner = (id, reason = '') => call(`/api/admin/partners/${id}/reject/`, { method: 'POST', body: { reason } })
 export const setPartnerEnabled = (id, enabled) => call(`/api/admin/partners/${id}/${enabled ? 'enable' : 'disable'}/`, { method: 'POST' })
+export const setPartnerCommission = (id, pct) => call(`/api/admin/partners/${id}/`, { method: 'PATCH', body: { commissionPct: Number(pct) } })
 
 export const salesReport = (filters) => call('/api/admin/sales/report/', { query: filters })
-export const createSale = (s) => call('/api/admin/sales/', { method: 'POST', body: s })
-export const updateSale = (id, s) => call(`/api/admin/sales/${id}/`, { method: 'PATCH', body: s })
+// The form's "No partner" is an empty string; the API wants null.
+const saleBody = (s) => ({ ...s, partnerId: s.partnerId || null })
+export const createSale = (s) => call('/api/admin/sales/', { method: 'POST', body: saleBody(s) })
+export const updateSale = (id, s) => call(`/api/admin/sales/${id}/`, { method: 'PATCH', body: saleBody(s) })
 export const deleteSale = (id) => call(`/api/admin/sales/${id}/`, { method: 'DELETE' })
 export const entryLog = ({ limit = 200 } = {}) => call('/api/admin/sales/', { query: { limit } })
 export const activity = ({ limit = 200 } = {}) => call('/api/admin/activity/', { query: { limit } })

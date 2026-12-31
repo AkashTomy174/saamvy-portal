@@ -107,6 +107,32 @@ export async function login({ email, password }) {
 
 export async function logout() { writeSession(null) }
 
+// ---------- password reset ----------
+// The demo cannot send email, so it hands the reset link straight back as demoLink.
+// Only partner accounts can reset here; the demo admin's password is fixed.
+const resets = new Map() // token -> partner id
+
+export async function requestPasswordReset(email) {
+  await wait(300)
+  const p = load().partners.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase())
+  if (!p) return { status: 'sent' }
+  const token = crypto.randomUUID()
+  resets.set(token, p.id)
+  return { status: 'sent', demoLink: `#reset-password/demo/${token}` }
+}
+
+export async function resetPassword({ token, password }) {
+  await wait(300)
+  const p = load().partners.find((x) => x.id === resets.get(token))
+  if (!p) throw new ApiError('invalid_link')
+  if (String(password).length < 8) throw new ApiError('weak')
+  p.password = password
+  resets.delete(token)
+  log(p.email, 'Reset password', p.email)
+  save()
+  return { status: 'changed' }
+}
+
 async function requireAdmin() {
   const u = await currentUser()
   if (!u || u.role !== 'admin') throw new ApiError('forbidden')
@@ -125,7 +151,7 @@ export async function requestPartner(data) {
     id: existing ? existing.id : db.nextId.partner++,
     company: data.company.trim(), contact: data.contact.trim(), email, password: data.password,
     phone: data.phone.trim(), city: data.city.trim(), country: data.country.trim(), type: data.type,
-    message: (data.message || '').trim(), status: 'pending', enabled: true,
+    message: (data.message || '').trim(), status: 'pending', enabled: true, commissionPct: existing?.commissionPct ?? 0,
     requestedAt: new Date().toISOString(), reviewedAt: null, rejectReason: '',
   }
   if (existing) Object.assign(existing, row)
@@ -190,8 +216,8 @@ export async function listPartners() {
   await wait(80)
   const db = load()
   return db.partners.map((p) => {
-    const mine = db.sales.filter((s) => s.partnerId === p.id)
-    return { ...strip(p), salesCount: mine.length, salesAmount: mine.reduce((a, s) => a + s.qtyKg * s.ratePerKg, 0) }
+    const mine = db.sales.filter((s) => s.partnerId === p.id).map((s) => enrich(db, s))
+    return { ...strip(p), salesCount: mine.length, salesAmount: mine.reduce((a, s) => a + s.amount, 0), commissionAmount: mine.reduce((a, s) => a + s.commission, 0) }
   })
 }
 
@@ -209,12 +235,20 @@ export const approvePartner = (id) => changePartner(id, (p) => { p.status = 'app
 export const rejectPartner = (id, reason = '') => changePartner(id, (p) => { p.status = 'rejected'; p.rejectReason = reason.trim() }, 'Rejected partner request')
 export const setPartnerEnabled = (id, enabled) => changePartner(id, (p) => { p.enabled = enabled }, enabled ? 'Enabled partner' : 'Disabled partner')
 
+export async function setPartnerCommission(id, pct) {
+  const n = Number(pct)
+  if (!(n >= 0 && n <= 100) || Math.round(n * 100) !== n * 100) throw new ApiError('invalid', 'Commission must be from 0 to 100, with up to 2 decimals')
+  return changePartner(id, (p) => { p.commissionPct = n }, `Set commission to ${n}%`)
+}
+
 // ---------- sales ----------
 
 function enrich(db, s) {
   const prod = db.products.find((p) => p.id === s.productId)
   const partner = s.partnerId ? db.partners.find((p) => p.id === s.partnerId) : null
-  return { ...s, productName: prod ? prod.name : 'Deleted product', partnerName: partner ? partner.company : '', amount: s.qtyKg * s.ratePerKg }
+  const amount = s.qtyKg * s.ratePerKg
+  const commission = amount * (s.commissionPct || 0) / 100
+  return { ...s, productName: prod ? prod.name : 'Deleted product', partnerName: partner ? partner.company : '', amount, commission }
 }
 
 function filterSales(db, { from, to, partnerId, productId, channel } = {}) {
@@ -230,7 +264,8 @@ function filterSales(db, { from, to, partnerId, productId, channel } = {}) {
 function totals(rows) {
   const amount = rows.reduce((a, r) => a + r.amount, 0)
   const qtyKg = rows.reduce((a, r) => a + r.qtyKg, 0)
-  return { amount, qtyKg, count: rows.length, avgRate: qtyKg ? amount / qtyKg : 0 }
+  const commission = rows.reduce((a, r) => a + r.commission, 0)
+  return { amount, qtyKg, count: rows.length, avgRate: qtyKg ? amount / qtyKg : 0, commission }
 }
 
 export async function salesReport(filters) {
@@ -248,11 +283,16 @@ function cleanSale(input) {
   }
 }
 
+// The partner's rate at the time of the sale. Saved on the sale so later rate changes
+// do not alter what past sales earned.
+const rateFor = (db, partnerId) => (partnerId ? db.partners.find((p) => p.id === partnerId)?.commissionPct || 0 : 0)
+
 export async function createSale(input) {
   const u = await requireAdmin()
   await wait()
   const db = load()
-  const row = { id: db.nextId.sale++, ...cleanSale(input), createdBy: u.email, createdAt: new Date().toISOString(), updatedAt: null }
+  const clean = cleanSale(input)
+  const row = { id: db.nextId.sale++, ...clean, commissionPct: rateFor(db, clean.partnerId), createdBy: u.email, createdAt: new Date().toISOString(), updatedAt: null }
   db.sales.push(row)
   log(u.email, 'Added sales entry', `#${row.id} · ${enrich(db, row).productName} · ${row.qtyKg} kg`)
   save()
@@ -264,7 +304,10 @@ export async function updateSale(id, input) {
   await wait()
   const db = load()
   const row = db.sales.find((s) => s.id === id)
-  Object.assign(row, cleanSale(input), { updatedAt: new Date().toISOString(), updatedBy: u.email })
+  const clean = cleanSale(input)
+  // Keep the rate the sale was saved with, unless it moves to a different partner.
+  const commissionPct = clean.partnerId === row.partnerId ? row.commissionPct : rateFor(db, clean.partnerId)
+  Object.assign(row, clean, { commissionPct, updatedAt: new Date().toISOString(), updatedBy: u.email })
   log(u.email, 'Edited sales entry', `#${row.id} · ${enrich(db, row).productName} · ${row.qtyKg} kg`)
   save()
 }
@@ -354,7 +397,8 @@ export async function mySales({ from, to }) {
   const rows = filterSales(db, { from, to, partnerId: u.partnerId })
   const [pFrom, pTo] = shift(from, to)
   const prev = filterSales(db, { from: pFrom, to: pTo, partnerId: u.partnerId })
-  return { from, to, rows, totals: totals(rows), prevTotals: totals(prev), ...summarise(db, rows, from, to) }
+  const commissionPct = db.partners.find((p) => p.id === u.partnerId).commissionPct || 0
+  return { from, to, rows, totals: totals(rows), prevTotals: totals(prev), commissionPct, ...summarise(db, rows, from, to) }
 }
 
 // ---------- demo only ----------

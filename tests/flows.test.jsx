@@ -26,6 +26,39 @@ describe('public site', () => {
   })
 })
 
+describe('password reset', () => {
+  it('resets a forgotten password from the link and signs in with the new one', async () => {
+    const user = userEvent.setup()
+    mount()
+    await goTo('login')
+    await user.click(await screen.findByRole('link', { name: 'Forgot your password?' }))
+    await user.type(await screen.findByLabelText('Email'), 'gulffresh@example.com')
+    await user.click(screen.getByRole('button', { name: 'Email me a link' }))
+    const link = await screen.findByRole('link', { name: 'Open the reset link' })
+    await goTo(link.getAttribute('href').slice(1))
+
+    await user.type(await screen.findByLabelText('New password'), 'short')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    expect(screen.getByRole('alert').textContent).toBe('Use at least 8 characters.')
+    await user.type(screen.getByLabelText('New password'), '-but-long-now')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    expect(await screen.findByText('Your password is changed. Sign in with the new one.')).toBeTruthy()
+
+    await signIn(user, 'gulffresh@example.com', 'short-but-long-now')
+    expect(await screen.findByRole('heading', { name: 'Your sales report' })).toBeTruthy()
+  })
+
+  it('says when a link no longer works', async () => {
+    const user = userEvent.setup()
+    mount()
+    await goTo('reset-password/demo/not-a-real-token')
+    await user.type(await screen.findByLabelText('New password'), 'long-enough-pass')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/expired or was already used/)
+    expect(screen.getByRole('link', { name: 'Ask for a new link' }).getAttribute('href')).toBe('#forgot-password')
+  })
+})
+
 describe('drafts and confirmations', () => {
   it('keeps an unfinished partner request without the password', async () => {
     const user = userEvent.setup()

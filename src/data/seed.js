@@ -8,7 +8,7 @@ import pLobster from '../assets/p-lobster.jpg'
 import pMass from '../assets/p-mass.jpg'
 import { STRINGS } from '../i18n/strings.js'
 
-export const SEED_VERSION = 3
+export const SEED_VERSION = 5
 
 // Products 1 to 4 are the four lines on the client's design. Their names and descriptions
 // on the public site come from i18n/strings.js; prices are sample figures.
@@ -31,14 +31,15 @@ export const SEED_PRODUCTS = KEYS.map((key, i) => ({
 }))
 
 // status: pending | approved | rejected. enabled only matters once approved.
+// commissionPct: the partner's share of each sale they bring, as a % of the sale value.
 export const SEED_PARTNERS = [
-  { id: 1, company: 'Gulf Fresh Imports LLC', contact: 'Rashid Al Mansoori', email: 'gulffresh@example.com', password: 'partner-demo', phone: '+971 50 000 0000', city: 'Dubai', country: 'United Arab Emirates', type: 'importer', message: 'We import chilled tuna and lobster for hotels in Dubai.', status: 'approved', enabled: true, requestedDaysAgo: 140 },
-  { id: 2, company: 'Bharat Sea Traders', contact: 'Anil Kumar', email: 'bharatsea@example.com', password: 'partner-demo', phone: '+91 90000 00001', city: 'Kollam', country: 'India', type: 'agent', message: 'Agent for fish markets across south Kerala.', status: 'approved', enabled: true, requestedDaysAgo: 130 },
-  { id: 3, company: 'Malabar Hotels Supply', contact: 'Fathima Riyas', email: 'malabarhotels@example.com', password: 'partner-demo', phone: '+91 90000 00002', city: 'Kozhikode', country: 'India', type: 'hotel', message: 'Supply for 12 hotel kitchens on the Malabar coast.', status: 'approved', enabled: true, requestedDaysAgo: 110 },
-  { id: 4, company: 'Coastline Brokers', contact: 'George Mathew', email: 'coastline@example.com', password: 'partner-demo', phone: '+91 90000 00003', city: 'Kochi', country: 'India', type: 'broker', message: 'Broker for export buyers in Singapore.', status: 'approved', enabled: false, requestedDaysAgo: 100 },
-  { id: 5, company: 'Thrissur Fish Mart', contact: 'Priya Menon', email: 'thrissurmart@example.com', password: 'partner-demo', phone: '+91 90000 00004', city: 'Thrissur', country: 'India', type: 'retailer', message: 'Retail chain with 3 shops. Looking for weekly Ayakoora and Mass.', status: 'pending', enabled: true, requestedDaysAgo: 2 },
-  { id: 6, company: 'Al Noor Foods', contact: 'Salim Hamdan', email: 'alnoor@example.com', password: 'partner-demo', phone: '+968 9000 0000', city: 'Muscat', country: 'Oman', type: 'importer', message: 'Importer for supermarkets in Oman, frozen tuna.', status: 'pending', enabled: true, requestedDaysAgo: 0 },
-  { id: 7, company: 'Quick Catch Agencies', contact: 'Rahul Das', email: 'quickcatch@example.com', password: 'partner-demo', phone: '+91 90000 00005', city: 'Mangaluru', country: 'India', type: 'agent', message: 'Agent.', status: 'rejected', enabled: true, rejectReason: 'Could not verify the trade licence.', requestedDaysAgo: 40 },
+  { id: 1, commissionPct: 3, company: 'Gulf Fresh Imports LLC', contact: 'Rashid Al Mansoori', email: 'gulffresh@example.com', password: 'partner-demo', phone: '+971 50 000 0000', city: 'Dubai', country: 'United Arab Emirates', type: 'importer', message: 'We import chilled tuna and lobster for hotels in Dubai.', status: 'approved', enabled: true, requestedDaysAgo: 140 },
+  { id: 2, commissionPct: 2.5, company: 'Bharat Sea Traders', contact: 'Anil Kumar', email: 'bharatsea@example.com', password: 'partner-demo', phone: '+91 90000 00001', city: 'Kollam', country: 'India', type: 'agent', message: 'Agent for fish markets across south Kerala.', status: 'approved', enabled: true, requestedDaysAgo: 130 },
+  { id: 3, commissionPct: 2, company: 'Malabar Hotels Supply', contact: 'Fathima Riyas', email: 'malabarhotels@example.com', password: 'partner-demo', phone: '+91 90000 00002', city: 'Kozhikode', country: 'India', type: 'hotel', message: 'Supply for 12 hotel kitchens on the Malabar coast.', status: 'approved', enabled: true, requestedDaysAgo: 110 },
+  { id: 4, commissionPct: 3, company: 'Coastline Brokers', contact: 'George Mathew', email: 'coastline@example.com', password: 'partner-demo', phone: '+91 90000 00003', city: 'Kochi', country: 'India', type: 'broker', message: 'Broker for export buyers in Singapore.', status: 'approved', enabled: false, requestedDaysAgo: 100 },
+  { id: 5, commissionPct: 2, company: 'Thrissur Fish Mart', contact: 'Priya Menon', email: 'thrissurmart@example.com', password: 'partner-demo', phone: '+91 90000 00004', city: 'Thrissur', country: 'India', type: 'retailer', message: 'Retail chain with 3 shops. Looking for weekly Ayakoora and Mass.', status: 'pending', enabled: true, requestedDaysAgo: 2 },
+  { id: 6, commissionPct: 2, company: 'Al Noor Foods', contact: 'Salim Hamdan', email: 'alnoor@example.com', password: 'partner-demo', phone: '+968 9000 0000', city: 'Muscat', country: 'Oman', type: 'importer', message: 'Importer for supermarkets in Oman, frozen tuna.', status: 'pending', enabled: true, requestedDaysAgo: 0 },
+  { id: 7, commissionPct: 2, company: 'Quick Catch Agencies', contact: 'Rahul Das', email: 'quickcatch@example.com', password: 'partner-demo', phone: '+91 90000 00005', city: 'Mangaluru', country: 'India', type: 'agent', message: 'Agent.', status: 'rejected', enabled: true, rejectReason: 'Could not verify the trade licence.', requestedDaysAgo: 40 },
 ]
 
 const DESTS = {
@@ -82,6 +83,7 @@ export function seedSales(today = new Date()) {
         date: isoDay(d),
         productId: prod.id,
         partnerId,
+        commissionPct: partner ? partner.commissionPct : 0,
         buyer: partner ? partner.company : DIRECT_BUYERS[Math.floor(r() * DIRECT_BUYERS.length)],
         channel,
         qtyKg,

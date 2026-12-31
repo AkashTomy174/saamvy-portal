@@ -16,7 +16,7 @@ import { saveFile } from '../lib/save.js'
 import { ChannelSplit, DailyBars, RankBars } from './charts.jsx'
 import {
   Dialog, DraftNote, EmptyState, Kpi, Pager, RangePicker, SearchField, Skeleton, Tabs,
-  go, useAuth, useDraft, useLoad, usePaged, useRange, useToast,
+  failText, go, useAuth, useDraft, useLoad, usePaged, useRange, useToast,
 } from './ui.jsx'
 import { productImage } from './productImage.js'
 import { ArrowLeftIcon, ArrowRightIcon } from '../components/bits.jsx'
@@ -187,12 +187,10 @@ const REPORT_COLS = [
 const NO_FILTERS = { partnerId: '', productId: '', channel: '' }
 
 function usePickLists() {
-  const [lists, setLists] = useState({ partners: [], products: [], ready: false })
-  useEffect(() => {
-    Promise.all([api.listPartners(), api.listProducts({ includeHidden: true })]).then(([partners, products]) =>
-      setLists({ partners: partners.filter((p) => p.status === 'approved'), products, ready: true }))
-  }, [])
-  return lists
+  const { data, error, reload } = useLoad(() => Promise.all([api.listPartners(), api.listProducts({ includeHidden: true })]), [])
+  return useMemo(() => ({
+    partners: (data?.[0] || []).filter((p) => p.status === 'approved'), products: data?.[1] || [], ready: !!data, error, reload,
+  }), [data, error, reload])
 }
 
 function SalesReport() {
@@ -219,13 +217,15 @@ function SalesReport() {
   const download = async () => {
     if (!data?.rows.length) return toast('There are no sales in this period to put in a PDF. Pick a longer period first.', 'warn')
     setPdfState('busy')
-    const blob = await salesPdf({
-      title: 'Sales report', scope, ...r.range, sample: DEMO,
-      rows: data.rows.map((x) => ({ ...x, partnerName: x.partnerName || 'Direct', channelName: CHANNELS[x.channel] })),
-      totals: data.totals, columns: REPORT_COLS,
-    })
-    const res = await saveFile(`saamvy-sales-${r.range.from}-to-${r.range.to}.pdf`, blob)
-    setPdfState('')
+    let res
+    try {
+      const blob = await salesPdf({
+        title: 'Sales report', scope, ...r.range, sample: DEMO,
+        rows: data.rows.map((x) => ({ ...x, partnerName: x.partnerName || 'Direct', channelName: CHANNELS[x.channel] })),
+        totals: data.totals, columns: REPORT_COLS,
+      })
+      res = await saveFile(`saamvy-sales-${r.range.from}-to-${r.range.to}.pdf`, blob)
+    } catch { toast('The PDF could not be made. Reload the page and try again.', 'warn') } finally { setPdfState('') }
     if (res === 'saved') toast('Sales report PDF saved')
     else if (res === 'unavailable') toast('Downloads are not available in this view. Open the page on a computer to save the PDF.', 'warn')
   }
@@ -329,18 +329,20 @@ function Partners({ onChange }) {
   const [tab, setTab] = useState('pending')
   const [confirm, setConfirm] = useState(null) // { kind, partner }
   const [reason, setReason] = useState('')
+  const [pct, setPct] = useState('')
   const [busy, setBusy] = useState(false)
   const toast = useToast()
+  const pctOk = /^\d+(\.\d{1,2})?$/.test(pct) && Number(pct) <= 100
 
   const counts = useMemo(() => Object.fromEntries(TABS.map(([k]) => [k, (data || []).filter((p) => bucket(p) === k).length])), [data])
   const list = (data || []).filter((p) => bucket(p) === tab).sort((a, b) => (a.requestedAt < b.requestedAt ? 1 : -1))
 
   const act = async (fn, msg) => {
     setBusy(true)
-    try { await fn(); toast(msg); setConfirm(null); setReason(''); reload(); onChange() } finally { setBusy(false) }
+    try { await fn(); toast(msg); setConfirm(null); setReason(''); setPct(''); reload(); onChange() } catch (e) { toast(failText(e), 'warn') } finally { setBusy(false) }
   }
   const accept = (p) => act(() => api.approvePartner(p.id), `${p.company} accepted. They can sign in now.`)
-  const close = () => { setConfirm(null); setReason('') }
+  const close = () => { setConfirm(null); setReason(''); setPct('') }
   const [et, eb] = EMPTY_TEXT[tab]
 
   return (
@@ -367,6 +369,7 @@ function Partners({ onChange }) {
                 <div><dt>Phone</dt><dd>{p.phone}</dd></div>
                 <div><dt>Requested</dt><dd>{stamp(p.requestedAt)}</dd></div>
                 {p.status === 'approved' && <div><dt>Sales to date</dt><dd>{inr(p.salesAmount)} · {p.salesCount} entries</dd></div>}
+                {p.status === 'approved' && <div><dt>Commission</dt><dd>{p.commissionPct || 0}% · {inr(p.commissionAmount)} earned</dd></div>}
                 {p.status === 'rejected' && p.rejectReason && <div><dt>Reason given</dt><dd>{p.rejectReason}</dd></div>}
               </dl>
               {p.message && <p className="pcard__msg">“{p.message}”</p>}
@@ -378,6 +381,7 @@ function Partners({ onChange }) {
                 {bucket(p) === 'active' && <button className="b b--quiet" onClick={() => setConfirm({ kind: 'disable', partner: p })}>Disable</button>}
                 {bucket(p) === 'disabled' && <button className="b b--primary" disabled={busy} onClick={() => act(() => api.setPartnerEnabled(p.id, true), `${p.company} enabled`)}>Enable</button>}
                 {p.status === 'rejected' && <button className="b b--quiet" disabled={busy} onClick={() => accept(p)}>Accept after all</button>}
+                {p.status === 'approved' && <button className="b b--quiet" onClick={() => { setPct(String(p.commissionPct || 0)); setConfirm({ kind: 'commission', partner: p }) }}>Edit commission</button>}
                 {p.status === 'approved' && <a className="b b--link" href="#admin-sales" onClick={() => { try { sessionStorage.setItem('saamvy-report-partner', String(p.id)) } catch { /* ignore */ } }}>View sales report</a>}
               </div>
             </article>
@@ -398,6 +402,12 @@ function Partners({ onChange }) {
         actions={<><button className="b b--quiet" data-autofocus onClick={close}>Cancel</button><button className="b b--danger" disabled={busy} onClick={() => act(() => api.setPartnerEnabled(confirm.partner.id, false), `${confirm.partner.company} disabled`)}>Disable partner</button></>}>
         <p>{confirm?.partner.contact} will be signed out and cannot sign in until you enable the account again. Their past sales stay in the reports.</p>
       </Dialog>
+      <Dialog open={confirm?.kind === 'commission'} title={`Commission for ${confirm?.partner.company}`} onClose={close}
+        actions={<><button className="b b--quiet" onClick={close}>Cancel</button><button className="b b--primary" disabled={busy || !pctOk} onClick={() => act(() => api.setPartnerCommission(confirm.partner.id, pct), `${confirm.partner.company} commission set to ${Number(pct)}%`)}>Save commission</button></>}>
+        <Field id="comm-pct" label="Commission (% of sale value)" hint="Applies to sales recorded from now on. Sales already recorded keep the rate they were saved with." err={pct !== '' && !pctOk ? 'Enter a number from 0 to 100 with up to 2 decimals, like 2.5.' : ''}>
+          <input id="comm-pct" type="number" inputMode="decimal" min="0" max="100" step="any" data-autofocus value={pct} onChange={(e) => setPct(e.target.value)} aria-describedby="comm-pct-h" />
+        </Field>
+      </Dialog>
     </>
   )
 }
@@ -414,12 +424,12 @@ function Products() {
   const pg = usePaged(shown, 12)
 
   const toggle = async (p) => {
-    await api.saveProduct({ ...p, image: undefined, active: !p.active })
+    try { await api.saveProduct({ ...p, image: undefined, active: !p.active }) } catch (e) { return toast(failText(e), 'warn') }
     toast(p.active ? `${p.name} hidden from the website` : `${p.name} shown on the website`)
     reload()
   }
   const remove = async () => {
-    await api.deleteProduct(del.id)
+    try { await api.deleteProduct(del.id) } catch (e) { return toast(failText(e), 'warn') }
     toast(`${del.name} deleted`)
     setDel(null)
     reload()
@@ -525,9 +535,9 @@ const checkProduct = (v) => {
 }
 
 function ProductFormPage({ id }) {
-  const { data } = useLoad(() => api.listProducts({ includeHidden: true }), [])
+  const { data, error, reload } = useLoad(() => api.listProducts({ includeHidden: true }), [])
   const existing = id ? (data || []).find((p) => p.id === id) : null
-  if (id && !data) return <Skeleton kpis={0} />
+  if (id && !data) return error ? <LoadError what="This product" onRetry={reload} /> : <Skeleton kpis={0} />
   if (id && !existing) return <EmptyState title="This product no longer exists." body="It may have been deleted." action={<a className="b b--primary" href="#admin-products">Go to products</a>} />
   return <ProductForm key={id || 'new'} initial={existing ? { ...BLANK, ...existing, pricePerKg: String(existing.pricePerKg) } : BLANK} id={id} />
 }
@@ -541,7 +551,8 @@ function ProductForm({ initial, id }) {
   const set = (k) => (e) => { setV({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); fe.clear(k) }
   const pick = async (e) => {
     const file = e.target.files?.[0]
-    if (file) setImg(await shrink(file))
+    if (!file) return
+    try { setImg(await shrink(file)) } catch { toast('That photo could not be opened. Pick a JPG, PNG or WebP file.', 'warn') }
   }
   const submit = async (e) => {
     e.preventDefault()
@@ -553,7 +564,7 @@ function ProductForm({ initial, id }) {
       draft.clear()
       toast(id ? `${v.name} saved` : `${v.name} added`)
       go('admin-products')
-    } finally { setBusy(false) }
+    } catch (ex) { toast(failText(ex), 'warn') } finally { setBusy(false) }
   }
   const preview = img !== undefined ? img : productImage(initial)
   const text = (k, label, opts = {}) => (
@@ -609,7 +620,7 @@ function Entries() {
   const pg = usePaged(shown, 25)
 
   const remove = async () => {
-    await api.deleteSale(del.id)
+    try { await api.deleteSale(del.id) } catch (e) { return toast(failText(e), 'warn') }
     toast(`Entry #${del.id} deleted`)
     setDel(null)
     entries.reload(); acts.reload()
@@ -664,6 +675,7 @@ function Entries() {
       )}
       {tab === 'activity' && (
         <div role="tabpanel" aria-labelledby="tab-activity">
+          {acts.error && !acts.data && <LoadError what="The activity log" onRetry={acts.reload} />}
           {acts.data && (
             <>
               <ol className="feed">
@@ -704,7 +716,11 @@ const checkSale = (v) => {
 function SaleFormPage({ id }) {
   const lists = usePickLists()
   const entries = useLoad(() => (id ? api.entryLog({ limit: 5000 }) : Promise.resolve([])), [id])
-  if (!lists.ready || (id && !entries.data)) return <Skeleton kpis={0} />
+  if (!lists.ready || (id && !entries.data)) {
+    return lists.error || entries.error
+      ? <LoadError what="The entry form" onRetry={() => { lists.reload(); entries.reload() }} />
+      : <Skeleton kpis={0} />
+  }
   const existing = id ? entries.data.find((x) => x.id === id) : null
   if (id && !existing) return <EmptyState title={`Entry #${id} no longer exists.`} body="It may have been deleted." action={<a className="b b--primary" href="#admin-entries">Go to the entry log</a>} />
   return <SaleForm key={id || 'new'} id={id} existing={existing} lists={lists} />
@@ -712,6 +728,8 @@ function SaleFormPage({ id }) {
 
 function SaleForm({ id, existing, lists }) {
   const products = lists.products.filter((p) => p.active || p.id === existing?.productId)
+  // An old sale keeps its product after the product is deleted.
+  if (existing && !products.some((p) => p.id === existing.productId)) products.push({ id: existing.productId, name: `${existing.productName} (deleted)` })
   // Default the product and rate to the last one used, so repeat entries are quick.
   let last = null
   try { last = JSON.parse(localStorage.getItem('saamvy-last-entry') || 'null') } catch { /* ignore */ }
@@ -751,7 +769,7 @@ function SaleForm({ id, existing, lists }) {
       }
       draft.clear()
       go('admin-entries')
-    } finally { setBusy(false) }
+    } catch (ex) { toast(failText(ex), 'warn') } finally { setBusy(false) }
   }
   const inp = (k) => ({ id: `sf-${k}`, value: v[k], onChange: set(k), onBlur: fe.blur(k), 'aria-invalid': fe.errs[k] ? 'true' : undefined, 'aria-describedby': fe.errs[k] ? `sf-${k}-e` : undefined })
   return (

@@ -1,4 +1,4 @@
-// Sign in and the "request to become a partner" page. Partner-facing, so in all three languages.
+// Sign in, password reset and the "request to become a partner" page. Partner-facing, so in all three languages.
 import { useState } from 'react'
 import { useLang } from '../i18n/lang.jsx'
 import { Logo, LangSwitch } from '../components/Top.jsx'
@@ -73,6 +73,7 @@ export function Login() {
           {err && <p className="aerr" role="alert">{L.errors[err]}</p>}
           <button className="btn btn--gold" type="submit" aria-busy={busy}>{busy ? L.busy : L.submit}</button>
         </form>
+        <p className="acard__alt"><a href="#forgot-password">{L.forgot}</a></p>
         <p className="acard__alt">{L.noAccount} <a href="#become-partner">{t.portal.apply}</a></p>
       </div>
       {DEMO && (
@@ -85,6 +86,117 @@ export function Login() {
           </ul>
         </aside>
       )}
+    </AuthShell>
+  )
+}
+
+export function ForgotPassword() {
+  const { t } = useLang()
+  const F = t.portal.forgot
+  const [email, setEmail] = useState('')
+  const [err, setErr] = useState('')
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    if (!email.trim()) return setErr(F.required)
+    if (!EMAIL.test(email.trim())) return setErr(F.emailBad)
+    setBusy(true)
+    setErr('')
+    try { setRes(await api.requestPasswordReset(email.trim())) } catch { setErr(F.error) } finally { setBusy(false) }
+  }
+
+  return (
+    <AuthShell>
+      <div className="acard">
+        <h1>{F.title}</h1>
+        {res ? (
+          <div className="adone" role="status">
+            <span className="enq__check" aria-hidden="true"><CheckIcon /></span>
+            <p>{F.sent}</p>
+            {res.demoLink && <p className="astatus__msg">{F.demo} <a href={res.demoLink}>{F.demoLink}</a></p>}
+            <a className="btn btn--ghost-dark" href="#login">{F.back}</a>
+          </div>
+        ) : (
+          <>
+            <p className="acard__intro">{F.intro}</p>
+            <form onSubmit={submit} noValidate className="aform">
+              <div className={'afield' + (err ? ' is-bad' : '')}>
+                <label htmlFor="fp-email">{F.email}</label>
+                <input id="fp-email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr('') }}
+                  aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'fp-email-e' : undefined} />
+                {err && <p className="aerr" id="fp-email-e" role="alert">{err}</p>}
+              </div>
+              <button className="btn btn--gold" type="submit" aria-busy={busy}>{busy ? F.busy : F.submit}</button>
+            </form>
+            <p className="acard__alt"><a href="#login">{F.back}</a></p>
+          </>
+        )}
+      </div>
+    </AuthShell>
+  )
+}
+
+export function ResetPassword({ route }) {
+  const { t } = useLang()
+  const R = t.portal.reset
+  const [, uid = '', token = ''] = route.split('/')
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
+  const [err, setErr] = useState('')
+  const [state, setState] = useState('idle') // idle | saving | done
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (state === 'saving') return
+    if (!pw) return setErr('required')
+    if (pw.length < 8) return setErr('short')
+    setState('saving')
+    setErr('')
+    try {
+      await api.resetPassword({ uid, token, password: pw })
+      setState('done')
+    } catch (ex) {
+      setErr(R.errors[ex.code] ? ex.code : 'error')
+      setState('idle')
+    }
+  }
+
+  return (
+    <AuthShell>
+      <div className="acard">
+        <h1>{R.title}</h1>
+        {state === 'done' ? (
+          <div className="adone" role="status">
+            <span className="enq__check" aria-hidden="true"><CheckIcon /></span>
+            <p>{R.done}</p>
+            <a className="btn btn--gold" href="#login">{R.signIn}</a>
+          </div>
+        ) : (
+          <>
+            <p className="acard__intro">{R.intro}</p>
+            <form onSubmit={submit} noValidate className="aform">
+              <div className={'afield' + (err && err !== 'invalid_link' ? ' is-bad' : '')}>
+                <label htmlFor="rp-pw">{R.password}</label>
+                <div className="afield__pw">
+                  <input id="rp-pw" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw} onChange={(e) => { setPw(e.target.value); setErr('') }}
+                    aria-invalid={err && err !== 'invalid_link' ? 'true' : undefined} aria-describedby={err ? 'rp-pw-h rp-pw-e' : 'rp-pw-h'} />
+                  <button type="button" className="afield__eye" onClick={() => setShow((s) => !s)} aria-pressed={show}>{show ? t.portal.signIn.hide : t.portal.signIn.show}</button>
+                </div>
+                <small id="rp-pw-h" className="afield__hint">{R.hint}</small>
+              </div>
+              {err && (
+                <p className="aerr" id="rp-pw-e" role="alert">
+                  {R.errors[err]}{err === 'invalid_link' && <> <a href="#forgot-password">{R.again}</a></>}
+                </p>
+              )}
+              <button className="btn btn--gold" type="submit" aria-busy={state === 'saving'}>{state === 'saving' ? R.busy : R.submit}</button>
+            </form>
+          </>
+        )}
+      </div>
     </AuthShell>
   )
 }
@@ -125,6 +237,11 @@ export function BecomePartner() {
       draft.clear()
       setState('done')
     } catch (ex) {
+      if (ex.fields?.password) { // too easy to guess: only the server can tell
+        setErrs({ password: t.portal.reset.errors.weak })
+        setState('idle')
+        return document.getElementById('bp-password')?.focus()
+      }
       setState(ex.code === 'exists' ? 'exists' : 'error')
     }
   }
@@ -197,7 +314,7 @@ function StatusCheck() {
     if (busy) return
     if (!EMAIL.test(email.trim())) return setRes({ status: 'bad' })
     setBusy(true)
-    try { setRes(await api.requestStatus(email)) } finally { setBusy(false) }
+    try { setRes(await api.requestStatus(email.trim())) } catch { setRes({ status: 'failed' }) } finally { setBusy(false) }
   }
   return (
     <section className="acard acard--wide astatus" aria-labelledby="st-h">
@@ -212,7 +329,7 @@ function StatusCheck() {
       </form>
       {res && (
         <p className={`astatus__msg is-${res.status}`} role="status">
-          {res.status === 'bad' ? R.emailBad : R.status[res.status]}
+          {res.status === 'bad' ? R.emailBad : res.status === 'failed' ? R.failed : R.status[res.status]}
           {res.status === 'rejected' && res.reason ? ` ${res.reason}` : ''}
           {res.status === 'approved' && <> <a href="#login">{t.portal.login}</a></>}
         </p>

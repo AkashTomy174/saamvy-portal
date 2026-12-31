@@ -31,14 +31,18 @@ export default function Partner() {
     if (pdf === 'busy') return
     if (!data?.rows.length) { setPdf('none'); setTimeout(() => setPdf(''), 3500); return }
     setPdf('busy')
-    const blob = await salesPdf({
-      title: 'Partner sales report', scope: user.company, ...r.range, rows: data.rows, totals: data.totals, sample: DEMO,
-      columns: [
-        { key: 'date', label: 'Date' }, { key: 'productName', label: 'Product' }, { key: 'destination', label: 'Destination' },
-        { key: 'qty', label: 'Qty (kg)', num: true }, { key: 'rate', label: 'Rate / kg', num: true }, { key: 'amount', label: 'Amount', num: true },
-      ],
-    })
-    const res = await saveFile(`saamvy-${r.range.from}-to-${r.range.to}.pdf`, blob)
+    let res
+    try {
+      const blob = await salesPdf({
+        title: 'Partner sales report', scope: user.company, ...r.range, rows: data.rows, totals: data.totals, sample: DEMO,
+        commissionLabel: 'Commission',
+        columns: [
+          { key: 'date', label: 'Date' }, { key: 'productName', label: 'Product' }, { key: 'destination', label: 'Destination' },
+          { key: 'qty', label: 'Qty (kg)', num: true }, { key: 'rate', label: 'Rate / kg', num: true }, { key: 'amount', label: 'Amount', num: true },
+        ],
+      })
+      res = await saveFile(`saamvy-${r.range.from}-to-${r.range.to}.pdf`, blob)
+    } catch { res = 'unavailable' }
     setPdf(res === 'saved' ? 'done' : res === 'unavailable' ? 'no' : '')
     setTimeout(() => setPdf(''), 3500)
   }
@@ -57,7 +61,7 @@ export default function Partner() {
         {DEMO && <p className="sample-note">Sample data for the demo.</p>}
         <header className="phead">
           <div>
-            <p className="muted">{D.hello.replace('{name}', user.name)} · {D.status}</p>
+            <p className="muted">{D.hello.replace('{name}', user.name)} · {D.status}{data && ` · ${D.rate.replace('{pct}', data.commissionPct)}`}</p>
             <h1>{D.title}</h1>
           </div>
           <div className="phead__actions">
@@ -73,7 +77,8 @@ export default function Partner() {
         {!data && !error && <Skeleton />}
         {data && (
           <div className={loading ? 'is-loading' : ''}>
-            <div className="kpis">
+            <div className="kpis kpis--5">
+              <Kpi label={D.commission} value={inr(data.totals.commission)} cur={data.totals.commission} prev={data.prevTotals.commission} vsLabel={D.vsPrev} noPrev={D.noPrev} />
               <Kpi label={D.sales} value={inr(data.totals.amount)} cur={data.totals.amount} prev={data.prevTotals.amount} vsLabel={D.vsPrev} noPrev={D.noPrev} />
               <Kpi label={D.qty} value={kg(data.totals.qtyKg)} cur={data.totals.qtyKg} prev={data.prevTotals.qtyKg} vsLabel={D.vsPrev} noPrev={D.noPrev} />
               <Kpi label={D.count} value={num(data.totals.count)} cur={data.totals.count} prev={data.prevTotals.count} vsLabel={D.vsPrev} noPrev={D.noPrev} />

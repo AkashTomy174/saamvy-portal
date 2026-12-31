@@ -31,6 +31,25 @@ describe('mock API', () => {
     expect(r.rows.every((x) => x.partnerId === 1)).toBe(true)
   })
 
+  it('each sale keeps the commission rate it was saved with', async () => {
+    await api.login({ email: 'admin@saamvy.example', password: 'admin-demo' })
+    const before = (await api.listPartners()).find((x) => x.id === 1)
+    expect(Math.round(before.commissionAmount)).toBe(Math.round(before.salesAmount * 0.03))
+    await api.setPartnerCommission(1, 5)
+    await expect(api.setPartnerCommission(1, 120)).rejects.toMatchObject({ code: 'invalid' })
+    const sale = { date: '2026-01-01', productId: 1, partnerId: 1, buyer: 'Test', channel: 'export', qtyKg: 10, ratePerKg: 100 }
+    const made = await api.createSale(sale)
+    expect(made.commission).toBe(50)
+    await api.updateSale(made.id, { ...sale, qtyKg: 20 })
+    await api.setPartnerCommission(1, 9)
+    const after = (await api.listPartners()).find((x) => x.id === 1)
+    // Old sales stay at 3%, the new one at 5%, though the rate is now 9%.
+    expect(Math.round(after.commissionAmount)).toBe(Math.round(before.salesAmount * 0.03 + 100))
+    await api.updateSale(made.id, { ...sale, partnerId: 2 })
+    const moved = (await api.salesReport({ partnerId: 2 })).rows.find((x) => x.id === made.id)
+    expect(moved.commission).toBe(25) // Bharat Sea Traders' 2.5%
+  })
+
   it('builds a PDF', async () => {
     await api.login({ email: 'admin@saamvy.example', password: 'admin-demo' })
     const r = rangeFor('month')

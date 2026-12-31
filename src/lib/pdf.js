@@ -11,7 +11,7 @@ const GREY = [96, 108, 128]
 const rs = (n) => 'Rs ' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(n || 0))
 const kgs = (n) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(n || 0))
 
-export async function salesPdf({ title, scope, from, to, rows, totals, columns, sample }) {
+export async function salesPdf({ title, scope, from, to, rows, totals, columns, sample, commissionLabel }) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: columns.length > 6 ? 'landscape' : 'portrait' })
   const W = doc.internal.pageSize.getWidth()
@@ -48,7 +48,8 @@ export async function salesPdf({ title, scope, from, to, rows, totals, columns, 
     ['Entries', String(totals.count)],
     ['Average rate', rs(totals.avgRate) + ' / kg'],
   ]
-  const tw = (W - 80 - 3 * 12) / 4
+  if (commissionLabel) tiles.push([commissionLabel, rs(totals.commission)])
+  const tw = (W - 80 - (tiles.length - 1) * 12) / tiles.length
   tiles.forEach(([label, value], i) => {
     const x = 40 + i * (tw + 12)
     doc.setFillColor(240, 245, 249)
